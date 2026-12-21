@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Novarr v1.6.7</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Segoe UI, Arial, sans-serif; background:#10131a; color:#e8ecf3; }
+  header { padding:16px 20px 8px; }
+  h1 { margin:0; font-size:24px; }
+  h2 { font-size:17px; margin:0 0 10px; }
+  main { padding:10px 20px 30px; display:grid; gap:16px; max-width:1100px; margin:0 auto; }
+  section { background:#181d28; border:1px solid #2a3245; border-radius:10px; padding:16px; }
+  #banner { border-radius:10px; padding:14px 16px; font-weight:600; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  #banner.dry { background:#14301f; border:1px solid #2e7d4f; }
+  #banner.live { background:#3a1717; border:1px solid #b03a3a; }
+  label { display:block; font-size:12px; color:#a9b4c8; margin:8px 0 3px; }
+  input, select, textarea { width:100%; padding:8px; border-radius:6px; border:1px solid #39445e; background:#0f1320; color:#e8ecf3; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+  button { background:#2b6cb0; color:#fff; border:0; border-radius:6px; padding:9px 14px; cursor:pointer; font-weight:600; margin-top:12px; }
+  button.secondary { background:#39445e; }
+  button.danger { background:#8c2f2f; }
+  button.small { padding:4px 9px; margin:0 4px 0 0; font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:12px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid #2a3245; vertical-align:top; word-break:break-word; }
+  .muted { color:#a9b4c8; font-size:13px; }
+  .ok { color:#6fdc8c; font-weight:700; }
+  .bad { color:#ff8a8a; font-weight:700; }
+  ul { margin:6px 0; padding-left:20px; font-size:13px; }
+  pre { background:#0f1320; border:1px solid #2a3245; border-radius:8px; padding:10px; overflow:auto; font-size:12px; white-space:pre-wrap; }
+  .rowbtns { white-space:nowrap; }
+  .titlewrap { position:relative; }
+  .picker { position:absolute; z-index:30; left:0; right:0; top:100%; margin-top:4px; background:#0f1320; border:1px solid #39445e; border-radius:8px; max-height:380px; overflow:auto; box-shadow:0 10px 28px rgba(0,0,0,.5); }
+  .picker[hidden] { display:none; }
+  .pick { display:flex; gap:10px; padding:8px; cursor:pointer; border-bottom:1px solid #232b3f; align-items:flex-start; }
+  .pick:last-child { border-bottom:0; }
+  .pick.active, .pick:hover { background:#1d2740; }
+  .pick img, .pick .noposter { width:46px; height:69px; object-fit:cover; border-radius:4px; flex:0 0 46px; background:#232b3f; }
+  .pick .noposter { display:flex; align-items:center; justify-content:center; color:#a9b4c8; font-size:10px; text-align:center; }
+  .pick .ptitle { font-weight:700; font-size:14px; }
+  .pick .pmeta { color:#a9b4c8; font-size:12px; }
+  .pick .pover { color:#c6cede; font-size:12px; margin-top:2px; }
+  .posterprev { display:flex; gap:10px; align-items:center; margin-top:10px; }
+  .posterprev img { width:46px; height:69px; object-fit:cover; border-radius:4px; }
+  td img.wposter { width:34px; height:51px; object-fit:cover; border-radius:3px; display:block; }
+  .listbar { display:flex; flex-wrap:wrap; gap:8px; align-items:end; margin-top:14px; }
+  .listbar > div { flex:1 1 130px; }
+  .listbar button { margin-top:0; }
+  .pager { display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+  .pager button { margin-top:0; }
+  .badge { display:inline-block; padding:1px 7px; border-radius:9px; font-size:11px; font-weight:700; }
+  .badge.have { background:#14301f; color:#6fdc8c; }
+  .badge.missing { background:#3a2a17; color:#ffcf8a; }
+  .badge.partial { background:#17304a; color:#8ac6ff; }
+  .pbar { height:7px; background:#232b3f; border-radius:4px; margin-top:4px; min-width:90px; }
+  .pbar > div { height:7px; background:#2e7d4f; border-radius:4px; }
+  body.gated #banner, body.gated main > section:not(#authGate) { display:none; }
+  #authGate { max-width:640px; margin:0 auto; width:100%; }
+  .keyrow { display:flex; gap:8px; align-items:end; }
+  .keyrow > div { flex:1; }
+  .keyrow button { margin-top:0; }
+  .testmsg { font-size:13px; margin-top:4px; min-height:16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Novarr v1.6.7</h1>
+  <div class="muted">Wanted list, explainable scoring, dry-run-first grabs via your debrid services.</div>
+</header>
+<main>
+
+  <section id="authGate" hidden>
+    <div id="setupWizard" hidden>
+      <h2>Welcome to Novarr - first-run setup</h2>
+      <div class="muted">Enter your own keys. They are saved only on this PC,
+      never shown again in full (masked), and never logged. Test each key
+      before saving. DMM sponsor + at least one debrid key are required;
+      TMDB is optional (poster picker).</div>
+      <label>Real-Debrid API key</label>
+      <div class="keyrow"><div><input id="su_rd" type="password" autocomplete="off" placeholder="Real-Debrid key"></div>
+      <button type="button" class="secondary" data-test-key="realdebrid" data-key-input="su_rd">Test</button></div>
+      <div class="testmsg" id="su_rd_msg"></div>
+      <label>TorBox API key</label>
+      <div class="keyrow"><div><input id="su_tb" type="password" autocomplete="off" placeholder="TorBox key"></div>
+      <button type="button" class="secondary" data-test-key="torbox" data-key-input="su_tb">Test</button></div>
+      <div class="testmsg" id="su_tb_msg"></div>
+      <label>AllDebrid API key (optional)</label>
+      <div class="keyrow"><div><input id="su_ad" type="password" autocomplete="off" placeholder="AllDebrid API key"></div>
+      <button type="button" class="secondary" data-test-key="alldebrid" data-key-input="su_ad">Test</button></div>
+      <div class="testmsg" id="su_ad_msg"></div>
+      <label>Premiumize API key (optional)</label>
+      <div class="keyrow"><div><input id="su_pm" type="password" autocomplete="off" placeholder="Premiumize API key"></div>
+      <button type="button" class="secondary" data-test-key="premiumize" data-key-input="su_pm">Test</button></div>
+      <div class="testmsg" id="su_pm_msg"></div>
+      <label>Offcloud API key (optional)</label>
+      <div class="keyrow"><div><input id="su_oc" type="password" autocomplete="off" placeholder="Offcloud API key"></div>
+      <button type="button" class="secondary" data-test-key="offcloud" data-key-input="su_oc">Test</button></div>
+      <div class="testmsg" id="su_oc_msg"></div>
+      <label>Debrid-Link API key (optional)</label>
+      <div class="keyrow"><div><input id="su_dl" type="password" autocomplete="off" placeholder="Debrid-Link API key"></div>
+      <button type="button" class="secondary" data-test-key="debridlink" data-key-input="su_dl">Test</button></div>
+      <div class="testmsg" id="su_dl_msg"></div>
+      <label>put.io OAuth token (optional)</label>
+      <div class="keyrow"><div><input id="su_putio" type="password" autocomplete="off" placeholder="put.io OAuth token"></div>
+      <button type="button" class="secondary" data-test-key="putio" data-key-input="su_putio">Test</button></div>
+      <div class="testmsg" id="su_putio_msg"></div>
+      <label>DMM sponsor API key (from Gatekeeper)</label>
+      <div class="keyrow"><div><input id="su_dmm" type="password" autocomplete="off" placeholder="DMM sponsor key"></div>
+      <button type="button" class="secondary" data-test-key="dmm" data-key-input="su_dmm">Test</button></div>
+      <div class="testmsg" id="su_dmm_msg"></div>
+      <label>TMDB API key (optional, poster picker)</label>
+      <div class="keyrow"><div><input id="su_tmdb" type="password" autocomplete="off" placeholder="TMDB key (optional)"></div>
+      <button type="button" class="secondary" data-test-key="tmdb" data-key-input="su_tmdb">Test</button></div>
+      <div class="testmsg" id="su_tmdb_msg"></div>
+      <label>Create a login password (at least 8 characters)</label>
+      <input id="su_pw" type="password" autocomplete="new-password">
+      <label>Confirm password</label>
+      <input id="su_pw2" type="password" autocomplete="new-password">
+      <button type="button" id="su_save">Save and start Novarr</button>
+      <div class="testmsg" id="su_msg"></div>
+    </div>
+    <div id="loginBox" hidden>
+      <h2>Novarr login</h2>
+      <label>Password</label>
+      <input id="li_pw" type="password" autocomplete="current-password">
+      <button type="button" id="li_go">Log in</button>
+      <div class="testmsg" id="li_msg"></div>
+    </div>
+  </section>
+  <div id="banner" class="dry">
+    <span id="bannerText">Loading...</span>
+    <span>
+      <button id="dryToggle" class="secondary" type="button">Toggle dry-run</button>
+      <button id="monitorBtn" type="button">Monitor Now</button>
+    </span>
+  </div>
+  <section>
+    <h2>Status</h2>
+    <div id="status" class="muted">Loading...</div>
+    <div id="monitorResult"></div>
+  </section>
+
+  <section>
+    <h2>Providers</h2>
+    <div class="muted">Recommended: the dmm-sponsor preset - Debrid Media Manager's sponsor Torznab feed (cached releases, scored by your profile, grabbed direct via your debrid service(s)). Copy its block from the example config, fill your DMM API key from Gatekeeper locally, restart, then Test. Testing grabs nothing; dry-run stays as-is.</div>
+    <div id="providerList"></div>
+    <button type="button" class="secondary" id="testProviders">Test All Providers</button>
+    <div id="providerResult"></div>
+  </section>
+
+  <section>
+    <h2>Wanted</h2>
+    <form id="wantedForm">
+      <input type="hidden" id="w_id">
+      <div class="grid">
+        <div class="titlewrap"><label>Title (start typing to search posters)</label>
+          <input id="w_title" required placeholder="Example Movie" autocomplete="off">
+          <div id="w_picker" class="picker" hidden></div>
+          <div id="w_pickstatus" class="muted"></div>
+        </div>
+        <div><label>Year (0 = any)</label><input id="w_year" type="number" value="0"></div>
+        <div><label>Type</label><select id="w_type"><option value="movie">Movie</option><option value="show">Show</option></select></div>
+        <div><label>Scope</label><select id="w_scope">
+          <option value="movie">Movie</option><option value="all">Show - all</option>
+          <option value="season">Season</option><option value="seasonPack">Season pack</option>
+          <option value="episode">Episode</option></select></div>
+        <div><label>Season</label><input id="w_season" type="number" value="0"></div>
+        <div><label>Episode</label><input id="w_episode" type="number" value="0"></div>
+        <div><label>IMDb ID (optional, tt1234567)</label><input id="w_imdb" placeholder="tt1234567"></div>
+        <div><label>TMDB ID (optional)</label><input id="w_tmdb" placeholder="12345"></div>
+        <div><label>TVDB ID (optional, shows)</label><input id="w_tvdb" placeholder="12345"></div>
+        <div><label>Profile</label><select id="w_profile"></select></div>
+        <div><label>Enabled</label><select id="w_enabled"><option value="true">Yes</option><option value="false">No</option></select></div>
+        <div><label>Total episodes (shows, 0 = TMDB)</label><input id="w_total" type="number" value="0"></div>
+        <div><label>Release date (movies, blank = TMDB)</label><input id="w_releaseDate" type="date"></div>
+        <div><label>Allow early (before release)</label><select id="w_releaseOverride"><option value="false">No - wait for release</option><option value="true">Yes - search anyway</option></select></div>
+      </div>
+      <input type="hidden" id="w_poster">
+      <div id="w_posterprev" class="posterprev" hidden></div>
+      <button type="submit">Save Wanted</button>
+      <button type="button" class="secondary" id="w_clear">Clear form</button>
+    </form>
+    <div class="listbar">
+      <div><label>Search wanted</label><input id="wl_search" placeholder="Filter by title"></div>
+      <div><label>Type</label><select id="wl_type"><option value="">All</option><option value="movie">Movies</option><option value="show">Shows</option></select></div>
+      <div><label>Status</label><select id="wl_status"><option value="">All</option><option value="have">Have / complete</option><option value="partial">Partial</option><option value="missing">Missing</option><option value="enabled">Enabled</option><option value="disabled">Disabled</option></select></div>
+      <div><label>Profile</label><select id="wl_profile"><option value="">All profiles</option></select></div>
+      <div><label>Sort</label><select id="wl_sort"><option value="title">Title A-Z</option><option value="recent">Recently added</option></select></div>
+      <div><label>Per page</label><select id="wl_pagesize"><option>10</option><option selected>25</option><option>50</option></select></div>
+      <button type="button" class="secondary" id="wl_toggle">Hide list</button>
+    </div>
+    <div id="wantedCounts" class="muted" style="margin-top:8px"></div>
+    <div id="wantedWrap"><div id="wantedList"></div><div id="wantedPager" class="pager"></div></div>
+  </section>
+
+  <section>
+    <h2>Profiles</h2>
+    <form id="profileForm">
+      <input type="hidden" id="p_id">
+      <div class="grid">
+        <div><label>Name</label><input id="p_name" required placeholder="HD 1080p"></div>
+        <div><label>Qualities (comma, best first)</label><input id="p_qualities" placeholder="1080p, 720p"></div>
+        <div><label>Release types (comma)</label><input id="p_types" placeholder="WEB-DL, BluRay, WEBRip, HDTV"></div>
+        <div><label>Language</label><input id="p_language" value="English"></div>
+        <div><label>Max size GB (0 = no limit)</label><input id="p_maxsize" type="number" step="0.1" value="15"></div>
+        <div><label>HDR preference</label><select id="p_hdr">
+          <option>Any</option><option>Prefer</option><option>Require</option><option>Avoid</option></select></div>
+        <div><label>Preferred groups (comma)</label><input id="p_prefgroups" placeholder="FLUX"></div>
+        <div><label>Reject groups (comma)</label><input id="p_rejectgroups"></div>
+        <div><label>Grab targets</label><div id="p_targets">
+          <label><input type="checkbox" value="Any" checked> Any configured</label>
+          <label><input type="checkbox" value="RD"> Real-Debrid</label>
+          <label><input type="checkbox" value="TorBox"> TorBox</label>
+          <label><input type="checkbox" value="AllDebrid"> AllDebrid</label>
+          <label><input type="checkbox" value="Premiumize"> Premiumize</label>
+          <label><input type="checkbox" value="Offcloud"> Offcloud</label>
+          <label><input type="checkbox" value="DebridLink"> Debrid-Link</label>
+          <label><input type="checkbox" value="PutIo"> put.io</label>
+        </div><div class="muted">Any configured = every service with a key. Unconfigured picks are skipped quietly.</div></div>
+        <div><label>Minimum score (0 = none)</label><input id="p_minscore" type="number" value="0"></div>
+        <div><label>Min movie size GB (0 = auto fake check)</label><input id="p_minsize" type="number" step="0.1" value="0"></div>
+        <div><label>Allow dual/multi language</label><select id="p_allowdual"><option value="false">No - profile language only</option><option value="true">Yes - dual/multi OK</option></select></div>
+        <div><label>Allow early releases</label><select id="p_allowearly"><option value="false">No - wait for release date</option><option value="true">Yes - search before release</option></select></div>
+      </div>
+      <div class="muted">CAM / TS / HDCAM are always rejected, whatever the profile says.</div>
+      <button type="submit">Save Profile</button>
+      <button type="button" class="secondary" id="p_clear">Clear form</button>
+    </form>
+    <div id="profileList"></div>
+  </section>
+
+  <section>
+    <h2>Score Test</h2>
+    <div class="muted">Paste a release name and a magnet or hash. Nothing is grabbed - this only scores.</div>
+    <form id="scoreForm">
+      <label>Release name</label>
+      <input id="s_title" required placeholder="Example.Movie.2024.1080p.WEB-DL.x265-FLUX">
+      <div class="grid">
+        <div><label>Magnet (optional)</label><input id="s_magnet" placeholder="magnet:?xt=urn:btih:..."></div>
+        <div><label>Hash (optional)</label><input id="s_hash"></div>
+        <div><label>Size GB</label><input id="s_size" type="number" step="0.01" value="0"></div>
+        <div><label>Seeders</label><input id="s_seeders" type="number" value="0"></div>
+        <div><label>Profile</label><select id="s_profile"></select></div>
+      </div>
+      <button type="submit">Score It</button>
+    </form>
+    <div id="scoreResult"></div>
+  </section>
+
+  <section>
+    <h2>Queue <span class="muted" id="queueCount"></span></h2>
+    <div id="queueList"></div>
+    <button type="button" class="secondary" id="clearQueue">Clear Queue</button>
+    <div class="muted" id="queueStatus" style="margin-top:8px"></div>
+  </section>
+
+  <section>
+    <h2>History</h2>
+    <div id="historyList"></div>
+  </section>
+
+  <section>
+    <h2>Blocklist</h2>
+    <form id="blockForm">
+      <div class="grid">
+        <div><label>Hash</label><input id="b_hash"></div>
+        <div><label>Exact release title</label><input id="b_title"></div>
+      </div>
+      <button type="submit">Add to Blocklist</button>
+    </form>
+    <div id="blockList"></div>
+  </section>
+
+  <section id="settingsSection">
+    <h2>Settings - keys and login</h2>
+    <div class="muted">Keys are shown masked only. Leave a field blank to keep
+    the current key; paste a new one and Test, then Save keys. Saved keys
+    stay on this PC and are never logged.</div>
+    <div id="keyStatus" class="muted" style="margin-top:8px"></div>
+    <label>Real-Debrid API key</label>
+    <div class="keyrow"><div><input id="set_rd" type="password" autocomplete="off" placeholder="Blank = keep current"></div>
+    <button type="button" class="secondary" data-test-key="realdebrid" data-key-input="set_rd">Test</button></div>
+    <div class="testmsg" id="set_rd_msg"></div>
+    <label>TorBox API key</label>
+    <div class="keyrow"><div><input id="set_tb" type="password" autocomplete="off" placeholder="Blank = keep current"></div>
+    <button type="button" class="secondary" data-test-key="torbox" data-key-input="set_tb">Test</button></div>
+    <div class="testmsg" id="set_tb_msg"></div>
+      <label>AllDebrid API key (optional)</label>
+      <div class="keyrow"><div><input id="set_ad" type="password" autocomplete="off" placeholder="Blank = keep current"></div>
+      <button type="button" class="secondary" data-test-key="alldebrid" data-key-input="set_ad">Test</button></div>
+      <div class="testmsg" id="set_ad_msg"></div>
+      <label>Premiumize API key (optional)</label>
+      <div class="keyrow"><div><input id="set_pm" type="password" autocomplete="off" placeholder="Blank = keep current"></div>
+      <button type="button" class="secondary" data-test-key="premiumize" data-key-input="set_pm">Test</button></div>
+      <div class="testmsg" id="set_pm_msg"></div>
+      <label>Offcloud API key (optional)</label>
+      <div class="keyrow"><div><input id="set_oc" type="password" autocomplete="off" placeholder="Blank = keep current"></div>
+      <button type="button" class="secondary" data-test-key="offcloud" data-key-input="set_oc">Test</button></div>
+      <div class="testmsg" id="set_oc_msg"></div>
+      <label>Debrid-Link API key (optional)</label>
+      <div class="keyrow"><div><input id="set_dl" type="password" autocomplete="off" placeholder="Blank = keep current"></div>
+      <button type="button" class="secondary" data-test-key="debridlink" data-key-input="set_dl">Test</button></div>
+      <div class="testmsg" id="set_dl_msg"></div>
+      <label>put.io OAuth token (optional)</label>
+      <div class="keyrow"><div><input id="set_putio" type="password" autocomplete="off" placeholder="Blank = keep current"></div>
+      <button type="button" class="secondary" data-test-key="putio" data-key-input="set_putio">Test</button></div>
+      <div class="testmsg" id="set_putio_msg"></div>
+    <label>DMM sponsor API key</label>
+    <div class="keyrow"><div><input id="set_dmm" type="password" autocomplete="off" placeholder="Blank = keep current"></div>
+    <button type="button" class="secondary" data-test-key="dmm" data-key-input="set_dmm">Test</button></div>
+    <div class="testmsg" id="set_dmm_msg"></div>
+    <label>TMDB API key (optional)</label>
+    <div class="keyrow"><div><input id="set_tmdb" type="password" autocomplete="off" placeholder="Blank = keep current"></div>
+    <button type="button" class="secondary" data-test-key="tmdb" data-key-input="set_tmdb">Test</button></div>
+    <div class="testmsg" id="set_tmdb_msg"></div>
+    <button type="button" id="set_savekeys">Save keys</button>
+    <div class="testmsg" id="set_keys_msg"></div>
+    <h2 style="margin-top:18px">Re-grab if missing</h2>
+    <div class="muted">If a wanted title or episode drops out of your
+    library, allow Novarr to grab a release it grabbed before (the
+    blocklist still blocks). A cooldown stops it re-grabbing the same
+    release over and over while the library catches up.</div>
+    <label>Re-grab missing titles</label>
+    <select id="set_regrab">
+      <option value="true">On - search for a replacement, same hash allowed after cooldown</option>
+      <option value="false">Off - never re-grab a hash grabbed before</option>
+    </select>
+    <div id="regrabStatus" class="muted" style="margin-top:6px"></div>
+    <div class="testmsg" id="set_regrab_msg"></div>
+    <h2 style="margin-top:18px">Local login</h2>
+    <div id="authStatus" class="muted"></div>
+    <label>Current password (if login is already on)</label>
+    <input id="set_curpw" type="password" autocomplete="current-password">
+    <label>New password (at least 8 characters)</label>
+    <input id="set_pw" type="password" autocomplete="new-password">
+    <label>Confirm new password</label>
+    <input id="set_pw2" type="password" autocomplete="new-password">
+    <button type="button" id="set_savepw">Enable / change login</button>
+    <button type="button" class="secondary" id="set_disablepw">Disable login</button>
+    <button type="button" class="secondary" id="logoutBtn">Log out</button>
+    <div class="testmsg" id="set_pw_msg"></div>
+  </section>
+</main>
+<script>
+"use strict";
+var state = null;
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function splitList(s) {
+  return String(s || "").split(",").map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 0; });
+}
+function apiOnce(path, body, timeoutMs) {
+  var opts = { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json" } };
+  if (body) opts.body = JSON.stringify(body);
+  var controller = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var timer = null;
+  if (controller) { opts.signal = controller.signal;
+    timer = setTimeout(function () { controller.abort(); }, timeoutMs || 15000); }
+  return fetch(path, opts).then(function (r) {
+    if (timer) clearTimeout(timer);
+    return r.json().then(function (j) {
+      if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status));
+      return j;
+    });
+  }).catch(function (e) {
+    if (timer) clearTimeout(timer);
+    if (e && e.name === "AbortError") throw new Error("Novarr did not answer in time (server busy?)");
+    throw e;
+  });
+}
+function api(path, body, retryOpts) {
+  retryOpts = retryOpts || {};
+  var idempotent = !body || path === "/api/queue/clear";
+  var attempts = retryOpts.attempts || (idempotent ? 3 : 1);
+  var attempt = 0;
+  function tryOnce() {
+    attempt++;
+    return apiOnce(path, body, retryOpts.timeoutMs).catch(function (e) {
+      var networkish = /fetch|network|did not answer|Load failed/i.test(e.message || "");
+      if (!networkish || attempt >= attempts) throw e;
+      if (retryOpts.onRetry) retryOpts.onRetry(attempt, attempts, e);
+      return new Promise(function (resolve) { setTimeout(resolve, 1200 * attempt); }).then(tryOnce);
+    });
+  }
+  return tryOnce();
+}
+function profileName(id) {
+  var found = (state.profiles || []).filter(function (p) { return p.id === id; })[0];
+  return found ? found.name : "(first profile)";
+}
+function fillProfileSelects() {
+  var html = (state.profiles || []).map(function (p) {
+    return '<option value="' + esc(p.id) + '">' + esc(p.name) + "</option>";
+  }).join("");
+  document.getElementById("w_profile").innerHTML = html;
+  document.getElementById("s_profile").innerHTML = html;
+}
+function table(headers, rows) {
+  if (!rows.length) return '<div class="muted">Nothing here yet.</div>';
+  return "<table><thead><tr>" + headers.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") +
+    "</tr></thead><tbody>" + rows.join("") + "</tbody></table>";
+}
+var wantedProgress = {};
+var wlPrefs = { page: 1, pageSize: 25, search: "", type: "", status: "", profile: "", sort: "title", hidden: false };
+try { var savedWl = JSON.parse(localStorage.getItem("novagrab-wanted-list") || "{}");
+  for (var k in wlPrefs) { if (savedWl[k] !== undefined) wlPrefs[k] = savedWl[k]; } } catch (e) {}
+function saveWlPrefs() { try { localStorage.setItem("novagrab-wanted-list", JSON.stringify(wlPrefs)); } catch (e) {} }
+function progressOf(w) { return wantedProgress[w.id] || null; }
+function wantedStatus(w) {
+  var p = progressOf(w);
+  if (!p) return "missing";
+  if (p.status === "have" || p.status === "complete") return "have";
+  return p.status;
+}
+function filterWanted(list) {
+  var q = wlPrefs.search.trim().toLowerCase();
+  return list.filter(function (w) {
+    if (q && String(w.title || "").toLowerCase().indexOf(q) < 0) return false;
+    if (wlPrefs.type && w.type !== wlPrefs.type) return false;
+    if (wlPrefs.profile && w.profileId !== wlPrefs.profile) return false;
+    if (wlPrefs.status === "enabled" && !w.enabled) return false;
+    if (wlPrefs.status === "disabled" && w.enabled) return false;
+    if (["have","partial","missing"].indexOf(wlPrefs.status) >= 0 && wantedStatus(w) !== wlPrefs.status) return false;
+    return true;
+  });
+}
+function sortWanted(list) {
+  var out = list.slice();
+  if (wlPrefs.sort === "recent") {
+    out.sort(function (a, b) { return String(b.addedAt || "").localeCompare(String(a.addedAt || "")); });
+  } else {
+    out.sort(function (a, b) { return String(a.title || "").localeCompare(String(b.title || "")); });
+  }
+  return out;
+}
+function paginateWanted(list) {
+  var size = [10,25,50].indexOf(Number(wlPrefs.pageSize)) >= 0 ? Number(wlPrefs.pageSize) : 25;
+  var pages = Math.max(1, Math.ceil(list.length / size));
+  if (wlPrefs.page > pages) wlPrefs.page = pages;
+  if (wlPrefs.page < 1) wlPrefs.page = 1;
+  var start = (wlPrefs.page - 1) * size;
+  return { rows: list.slice(start, start + size), page: wlPrefs.page, pages: pages, size: size, total: list.length };
+}
+function progressCell(w) {
+  var p = progressOf(w);
+  if (!p) return '<span class="muted">checking...</span>';
+  if (w.type === "movie") {
+    return p.found ? '<span class="badge have">Have</span>' : '<span class="badge missing">Missing</span>';
+  }
+  if (!p.total) {
+    return esc(p.have) + " ep" + (p.have === 1 ? "" : "s") + ' <span class="muted">(total unknown - add TMDB ID or manual total)</span>';
+  }
+  var pct = Math.min(100, Math.round(100 * p.have / p.total));
+  var badge = p.missing === 0 ? '<span class="badge have">Complete</span>'
+    : (p.have > 0 ? '<span class="badge partial">' + p.missing + ' missing</span>'
+                  : '<span class="badge missing">Missing</span>');
+  return "<strong>" + p.have + " / " + p.total + "</strong> episodes " + badge +
+    '<div class="pbar"><div style="width:' + pct + '%"></div></div>' +
+    '<div class="muted">' + pct + "%" + (p.totalSource ? " - total: " + esc(p.totalSource) : "") + "</div>";
+}
+function renderWanted() {
+  var all = state.wanted || [];
+  var filtered = sortWanted(filterWanted(all));
+  var pg = paginateWanted(filtered);
+  var movies = all.filter(function (w) { return w.type === "movie"; }).length;
+  var shows = all.length - movies;
+  var complete = all.filter(function (w) { return wantedStatus(w) === "have"; }).length;
+  document.getElementById("wantedCounts").textContent =
+    all.length + " wanted (" + movies + " movies, " + shows + " shows) - " +
+    complete + " have/complete - showing " + pg.rows.length + " of " + pg.total + " matching";
+  document.getElementById("wantedWrap").style.display = wlPrefs.hidden ? "none" : "";
+  document.getElementById("wl_toggle").textContent = wlPrefs.hidden ? "Show list" : "Hide list";
+  var wlProfile = document.getElementById("wl_profile");
+  wlProfile.innerHTML = '<option value="">All profiles</option>' + (state.profiles || []).map(function (p) {
+    return '<option value="' + esc(p.id) + '">' + esc(p.name) + "</option>";
+  }).join("");
+  wlProfile.value = wlPrefs.profile;
+  document.getElementById("wantedList").innerHTML = table(
+    ["Poster", "Title", "Year", "Type / scope", "Progress", "Profile", "On", ""],
+    pg.rows.map(function (w) {
+      var ids = [w.imdbId, w.tmdbId ? "tmdb:" + w.tmdbId : "", w.tvdbId ? "tvdb:" + w.tvdbId : "",
+        w.releaseDate ? "releases " + w.releaseDate : "", w.releaseDateOverride ? "allow-early" : ""].filter(Boolean).join(" ");
+      var poster = w.posterUrl ? '<img class="wposter" loading="lazy" alt="" src="' + esc(w.posterUrl) + '">' : "";
+      var se = (w.season ? ("S" + w.season + (w.episode ? "E" + w.episode : "")) : "");
+      return "<tr><td>" + poster + "</td><td>" + esc(w.title) + (ids ? '<div class="muted">' + esc(ids) + "</div>" : "") + "</td><td>" + esc(w.year || "-") + "</td><td>" +
+        esc(w.type) + " / " + esc(w.scope) + (se ? " " + esc(se) : "") + "</td><td>" + progressCell(w) + "</td><td>" +
+        esc(profileName(w.profileId)) + "</td><td>" + (w.enabled ? "yes" : "no") +
+        '</td><td class="rowbtns"><button class="small secondary" data-edit-wanted="' + esc(w.id) + '">Edit</button>' +
+        '<button class="small danger" data-del-wanted="' + esc(w.id) + '">Delete</button></td></tr>';
+    }));
+  var pager = document.getElementById("wantedPager");
+  pager.innerHTML =
+    '<button type="button" class="small secondary" id="wl_prev"' + (pg.page <= 1 ? " disabled" : "") + ">Prev</button>" +
+    '<span class="muted">Page ' + pg.page + " of " + pg.pages + "</span>" +
+    '<button type="button" class="small secondary" id="wl_next"' + (pg.page >= pg.pages ? " disabled" : "") + ">Next</button>";
+  document.getElementById("wl_prev").addEventListener("click", function () {
+    if (wlPrefs.page > 1) { wlPrefs.page--; saveWlPrefs(); renderWanted(); }
+  });
+  document.getElementById("wl_next").addEventListener("click", function () {
+    wlPrefs.page++; saveWlPrefs(); renderWanted();
+  });
+}
+function renderQueue() {
+  var q = (state && state.queue) || [];
+  document.getElementById("queueCount").textContent = "(" + q.length + ")";
+  document.getElementById("queueList").innerHTML = table(
+    ["When", "Status", "Wanted", "Release", "Score", "Detail"],
+    q.slice(0, 50).map(function (item) {
+      return "<tr><td>" + esc(item.at) + "</td><td>" + esc(item.status) + "</td><td>" + esc(item.wantedTitle) +
+        "</td><td>" + esc(item.title) + "</td><td>" + esc(item.score) + "</td><td>" + esc(item.detail) + "</td></tr>";
+    }));
+  var btn = document.getElementById("clearQueue");
+  if (btn && btn.textContent !== "Clearing...") btn.disabled = q.length === 0;
+}
+function render() {
+  var dry = !!state.dryRun;
+  var banner = document.getElementById("banner");
+  banner.className = dry ? "dry" : "live";
+  document.getElementById("bannerText").textContent = dry
+    ? "DRY-RUN ON - Novarr will score and record only. No debrid calls."
+    : "LIVE - dry-run is OFF. Accepted candidates WILL be grabbed via your configured debrid service(s).";
+  document.getElementById("dryToggle").textContent = dry ? "Turn dry-run OFF (go live)" : "Turn dry-run back ON";
+  var c = state.config || {};
+  var provs = (c.providers || []).map(function (p) {
+    return p.name + ": " + (p.enabled ? (!p.configured ? "enabled but not configured" : (p.apiKeyPlaceholder ? "enabled but ApiKey is still the placeholder - skipped until the real key is in novagrab-config.ps1" : "enabled")) : "disabled");
+  }).join("; ") || "none configured";
+  var svcSet = (c.debridServices || []).filter(function (s) { return s.set; }).map(function (s) { return s.label; });
+  document.getElementById("status").innerHTML =
+    "Debrid: " + (svcSet.length ? svcSet.join(", ") : "none set") +
+    " | Interval monitor: " + (c.monitorIntervalMinutes > 0 ? ("every " + c.monitorIntervalMinutes + " min") : "off") +
+    " | TMDB poster search: " + (c.hasTmdbKey ? "on" : "off (no TmdbApiKey)") +
+    " | Library JSON: " + (c.libraryPathSet ? "set" : "not set") +
+    "<br>Providers: " + esc(provs);
+  var regrabOn = !(state.settings && state.settings.regrabIfMissing === false);
+  document.getElementById("set_regrab").value = regrabOn ? "true" : "false";
+  document.getElementById("regrabStatus").textContent = regrabOn
+    ? "On - a missing title can re-grab a previously grabbed release after a " + ((state.settings && state.settings.regrabCooldownHours) || 24) + "h cooldown."
+    : "Off - previously grabbed hashes are always skipped.";
+  fillProfileSelects();
+  document.getElementById("providerList").innerHTML = table(
+    ["Name", "Type", "Enabled", "Configured", "API key", "Last status", ""],
+    (c.providers || []).map(function (p) {
+      var last = p.lastStatus ? ((p.lastStatus.ok ? "OK: " : "Problem: ") + p.lastStatus.detail) : "not tested yet";
+      return "<tr><td>" + esc(p.name) + "</td><td>" + esc(p.type) + "</td><td>" +
+        (p.enabled ? "yes" : "no") + "</td><td>" + (p.configured ? "yes" : "no") + "</td><td>" +
+        (p.hasApiKey ? "set" : "not set") + "</td><td>" + esc(last) +
+        '</td><td class="rowbtns"><button class="small secondary" data-test-provider="' + esc(p.name) + '">Test</button></td></tr>';
+    }));
+  renderWanted();
+
+  document.getElementById("profileList").innerHTML = table(
+    ["Name", "Qualities", "Types", "Lang", "Max GB", "HDR", "Target", ""],
+    (state.profiles || []).map(function (p) {
+      return "<tr><td>" + esc(p.name) + "</td><td>" + esc((p.qualities || []).join(", ")) + "</td><td>" +
+        esc((p.allowedReleaseTypes || []).join(", ")) + "</td><td>" + esc(p.language) + "</td><td>" +
+        esc(p.maxSizeGB) + "</td><td>" + esc(p.hdrPreference) + "</td><td>" + esc(p.target) +
+        '</td><td class="rowbtns"><button class="small secondary" data-edit-profile="' + esc(p.id) + '">Edit</button>' +
+        '<button class="small danger" data-del-profile="' + esc(p.id) + '">Delete</button></td></tr>';
+    }));
+
+  renderQueue();
+
+  document.getElementById("historyList").innerHTML = table(
+    ["When", "Status", "Release", "Score", "Detail"],
+    (state.history || []).slice(0, 50).map(function (h) {
+      return "<tr><td>" + esc(h.at) + "</td><td>" + esc(h.status) + "</td><td>" + esc(h.title) +
+        "</td><td>" + esc(h.score) + "</td><td>" + esc(h.detail) + "</td></tr>";
+    }));
+
+  document.getElementById("blockList").innerHTML = table(
+    ["Hash", "Title", ""],
+    (state.blocklist || []).map(function (b) {
+      return "<tr><td>" + esc(b.hash) + "</td><td>" + esc(b.title) +
+        '</td><td class="rowbtns"><button class="small danger" data-del-block="' + esc(b.id) + '">Remove</button></td></tr>';
+    }));
+}
+function loadProgress(attempt) {
+  attempt = attempt || 0;
+  return api("/api/wanted/progress", {}).then(function (j) {
+    if ((j.progress || []).length) {
+      wantedProgress = {};
+      (j.progress || []).forEach(function (p) { if (p && p.id) wantedProgress[p.id] = p; });
+      if (state) renderWanted();
+    }
+    if (j.refreshing && attempt < 40) {
+      return new Promise(function (resolve) { setTimeout(resolve, 3000); })
+        .then(function () { return loadProgress(attempt + 1); });
+    }
+  }).catch(function () { /* progress is best-effort; list already rendered */ });
+}
+function val(id) { return document.getElementById(id).value; }
+function getTargets() {
+  var boxes = document.querySelectorAll("#p_targets input[type=checkbox]:checked");
+  var out = [];
+  boxes.forEach(function (b) { out.push(b.value); });
+  return out.length ? out : ["Any"];
+}
+function setTargets(targets, legacy) {
+  var list = (targets && targets.length) ? targets.slice() : [];
+  if (!list.length) {
+    if (legacy === "Both") list = ["RD", "TorBox"];
+    else if (legacy === "RD" || legacy === "TorBox") list = [legacy];
+    else list = ["Any"];
+  }
+  document.querySelectorAll("#p_targets input[type=checkbox]").forEach(function (b) {
+    b.checked = list.indexOf(b.value) >= 0;
+  });
+}
+function setVal(id, v) { document.getElementById(id).value = (v == null ? "" : v); }
+
+(function initWantedListControls() {
+  function bind(id, key, isNum) {
+    var el = document.getElementById(id);
+    el.value = wlPrefs[key];
+    el.addEventListener("input", function () {
+      wlPrefs[key] = isNum ? Number(el.value) : el.value;
+      wlPrefs.page = 1; saveWlPrefs(); renderWanted();
+    });
+    el.addEventListener("change", function () {
+      wlPrefs[key] = isNum ? Number(el.value) : el.value;
+      wlPrefs.page = 1; saveWlPrefs(); renderWanted();
+    });
+  }
+  bind("wl_search", "search"); bind("wl_type", "type"); bind("wl_status", "status");
+  bind("wl_profile", "profile"); bind("wl_sort", "sort"); bind("wl_pagesize", "pageSize", true);
+  document.getElementById("wl_toggle").addEventListener("click", function () {
+    wlPrefs.hidden = !wlPrefs.hidden; saveWlPrefs(); renderWanted();
+  });
+})();
+document.getElementById("wantedForm").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  api("/api/wanted", {
+    id: val("w_id"), title: val("w_title"), year: Number(val("w_year")) || 0,
+    type: val("w_type"), scope: val("w_scope"),
+    season: Number(val("w_season")) || 0, episode: Number(val("w_episode")) || 0,
+    imdbId: val("w_imdb"), tmdbId: val("w_tmdb"), tvdbId: val("w_tvdb"), posterUrl: val("w_poster"),
+    profileId: val("w_profile"), enabled: val("w_enabled") === "true",
+    releaseDate: val("w_releaseDate"), releaseDateOverride: val("w_releaseOverride") === "true",
+    manualTotalEpisodes: Number(val("w_total")) || 0
+  }).then(load).catch(function (e) { alert(e.message); });
+});
+document.getElementById("w_clear").addEventListener("click", function () {
+  ["w_id","w_title","w_imdb","w_tmdb","w_tvdb","w_poster"].forEach(function (id) { setVal(id, ""); });
+  showPosterPreview(""); hidePicker(); setPickStatus("");
+  setVal("w_year", 0); setVal("w_season", 0); setVal("w_episode", 0); setVal("w_total", 0);
+  setVal("w_releaseDate", ""); setVal("w_releaseOverride", "false");
+});
+document.getElementById("profileForm").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  api("/api/profiles", {
+    id: val("p_id"), name: val("p_name"),
+    qualities: splitList(val("p_qualities")), allowedReleaseTypes: splitList(val("p_types")),
+    language: val("p_language") || "English", maxSizeGB: Number(val("p_maxsize")) || 0,
+    hdrPreference: val("p_hdr"), preferredGroups: splitList(val("p_prefgroups")),
+    rejectGroups: splitList(val("p_rejectgroups")), targets: getTargets(),
+    minScore: Number(val("p_minscore")) || 0,
+    minSizeGB: Number(val("p_minsize")) || 0, allowEarlyReleases: val("p_allowearly") === "true",
+    allowDualMulti: val("p_allowdual") === "true"
+  }).then(load).catch(function (e) { alert(e.message); });
+});
+document.getElementById("p_clear").addEventListener("click", function () {
+  ["p_id","p_name","p_qualities","p_types","p_prefgroups","p_rejectgroups"].forEach(function (id) { setVal(id, ""); });
+  setTargets(["Any"]); setVal("p_minsize", 0); setVal("p_allowearly", "false"); setVal("p_allowdual", "false");
+});
+document.getElementById("scoreForm").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  api("/api/score", {
+    title: val("s_title"), magnet: val("s_magnet"), hash: val("s_hash"),
+    sizeGB: Number(val("s_size")) || 0, seeders: Number(val("s_seeders")) || 0,
+    profileId: val("s_profile")
+  }).then(function (j) {
+    var r = j.result;
+    var html = '<p class="' + (r.accepted ? "ok" : "bad") + '">' +
+      (r.accepted ? "ACCEPTED" : "REJECTED") + " - score " + esc(r.score) +
+      " against " + esc(r.profileName) + "</p>";
+    if (r.hash) html += '<div class="muted">Hash: ' + esc(r.hash) + "</div>";
+    html += "<strong>Reasons</strong><ul>" + (r.reasons || []).map(function (x) {
+      return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
+    if ((r.rejects || []).length) {
+      html += "<strong>Hard rejects</strong><ul>" + r.rejects.map(function (x) {
+        return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
+    }
+    html += "<pre>" + esc(JSON.stringify(r.parsed, null, 2)) + "</pre>";
+    document.getElementById("scoreResult").innerHTML = html;
+  }).catch(function (e) { alert(e.message); });
+});
+document.getElementById("monitorBtn").addEventListener("click", function () {
+  var btn = document.getElementById("monitorBtn");
+  var result = document.getElementById("monitorResult");
+  btn.disabled = true; btn.textContent = "Monitoring...";
+  result.innerHTML = "<p>Monitor running in the background - the page stays usable. Checking status...</p>";
+  function poll(deadline) {
+    return api("/api/monitor/status").then(function (st) {
+      if (st.running) {
+        result.innerHTML = "<p>Monitor still running (started " + esc(st.startedAt || "") +
+          "). You can keep using Novarr; Clear Queue works during a run.</p>";
+        if (Date.now() > deadline) throw new Error("Monitor is taking over 15 minutes; check novagrab.log");
+        return new Promise(function (resolve) { setTimeout(resolve, 2000); })
+          .then(function () { return poll(deadline); });
+      }
+      if (st.error) throw new Error(st.error);
+      var s = st.summary;
+      if (!s) throw new Error("Monitor finished but returned no summary; check novagrab.log");
+      result.innerHTML =
+        "<p>Monitor " + (s.dryRun ? "(dry-run) " : "(LIVE) ") +
+        "checked " + s.wantedChecked + " wanted, saw " + s.candidatesSeen +
+        " candidate(s), " + s.accepted + " accepted, would grab " + s.dryRunWouldGrab +
+        ", grabbed " + s.grabbed + ", errors " + s.errors + ".</p><ul>" +
+        (s.notes || []).map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>";
+      return load();
+    });
+  }
+  api("/api/monitor", {}).then(function (j) {
+    if (!j.started) result.innerHTML = "<p>A monitor run is already in progress - watching it.</p>";
+    return poll(Date.now() + 15 * 60 * 1000);
+  }).catch(function (e) {
+    result.innerHTML = "<p>Monitor problem: " + esc(e.message) + "</p>";
+  }).then(function () { btn.disabled = false; btn.textContent = "Monitor Now"; });
+});
+document.getElementById("dryToggle").addEventListener("click", function () {
+  if (state.dryRun) {
+    var confirmText = "";
+    if (!state.settings || !state.settings.liveConfirmed) {
+      confirmText = window.prompt(
+        "Turning dry-run OFF means accepted candidates WILL be grabbed via your configured debrid service(s).\n" +
+        "Type ENABLE LIVE GRABS to confirm:");
+      if (confirmText === null) return;
+    } else if (!window.confirm("Turn dry-run OFF and go live?")) {
+      return;
+    }
+    api("/api/settings/dryrun", { dryRun: false, confirm: confirmText || "" })
+      .then(load).catch(function (e) { alert(e.message); });
+  } else {
+    api("/api/settings/dryrun", { dryRun: true }).then(load)
+      .catch(function (e) { alert(e.message); });
+  }
+});
+document.getElementById("blockForm").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  api("/api/blocklist", { hash: val("b_hash"), title: val("b_title") })
+    .then(function () { setVal("b_hash", ""); setVal("b_title", ""); return load(); })
+    .catch(function (e) { alert(e.message); });
+});
+document.getElementById("clearQueue").addEventListener("click", function () {
+  var btn = document.getElementById("clearQueue");
+  var status = document.getElementById("queueStatus");
+  var count = ((state && state.queue) || []).length;
+  if (count === 0) { status.textContent = "Queue is already empty (0)."; return; }
+  if (!window.confirm("Clear all " + count + " queue item(s)? History is kept.")) return;
+  btn.disabled = true; btn.textContent = "Clearing...";
+  status.textContent = "Clearing queue...";
+  api("/api/queue/clear", {}, { attempts: 3, timeoutMs: 5000, onRetry: function (n, total) {
+    status.textContent = "Server did not answer - retrying clear (" + (n + 1) + " of " + total + ")...";
+  } }).then(function (j) {
+    // Patch local state only; no heavy /api/state + progress reload.
+    if (state) state.queue = [];
+    renderQueue();
+    status.textContent = "Queue cleared: " + (j.cleared != null ? j.cleared : count) +
+      " item(s) removed. Queue: 0.";
+    btn.textContent = "Clear Queue"; btn.disabled = true;
+  }).catch(function (e) {
+    btn.disabled = false; btn.textContent = "Clear Queue";
+    status.textContent = "Could not clear queue: " + e.message;
+    alert("Could not clear queue: " + e.message);
+  });
+});
+document.addEventListener("click", function (ev) {
+  var t = ev.target;
+  function attr(name) { return t.getAttribute && t.getAttribute(name); }
+  var id;
+  if ((id = attr("data-test-provider"))) {
+    testProviders(id);
+  } else if ((id = attr("data-del-wanted"))) {
+    api("/api/wanted/delete", { id: id }).then(load).catch(function (e) { alert(e.message); });
+  } else if ((id = attr("data-del-profile"))) {
+    api("/api/profiles/delete", { id: id }).then(load).catch(function (e) { alert(e.message); });
+  } else if ((id = attr("data-del-block"))) {
+    api("/api/blocklist/delete", { id: id }).then(load).catch(function (e) { alert(e.message); });
+  } else if ((id = attr("data-edit-wanted"))) {
+    var w = (state.wanted || []).filter(function (x) { return x.id === id; })[0];
+    if (w) {
+      setVal("w_id", w.id); setVal("w_title", w.title); setVal("w_year", w.year);
+      setVal("w_type", w.type); setVal("w_scope", w.scope);
+      setVal("w_season", w.season); setVal("w_episode", w.episode);
+      setVal("w_imdb", w.imdbId || ""); setVal("w_tmdb", w.tmdbId || ""); setVal("w_tvdb", w.tvdbId || "");
+      setVal("w_poster", w.posterUrl || ""); showPosterPreview(w.posterUrl || "");
+      setVal("w_profile", w.profileId); setVal("w_enabled", w.enabled ? "true" : "false");
+      setVal("w_total", w.manualTotalEpisodes || 0);
+      setVal("w_releaseDate", w.releaseDate || "");
+      setVal("w_releaseOverride", w.releaseDateOverride ? "true" : "false");
+      window.scrollTo(0, 0);
+    }
+  } else if ((id = attr("data-edit-profile"))) {
+    var p = (state.profiles || []).filter(function (x) { return x.id === id; })[0];
+    if (p) {
+      setVal("p_id", p.id); setVal("p_name", p.name);
+      setVal("p_qualities", (p.qualities || []).join(", "));
+      setVal("p_types", (p.allowedReleaseTypes || []).join(", "));
+      setVal("p_language", p.language); setVal("p_maxsize", p.maxSizeGB);
+      setVal("p_hdr", p.hdrPreference);
+      setVal("p_prefgroups", (p.preferredGroups || []).join(", "));
+      setVal("p_rejectgroups", (p.rejectGroups || []).join(", "));
+      setTargets(p.targets, p.target); setVal("p_minscore", p.minScore);
+      setVal("p_minsize", p.minSizeGB || 0);
+      setVal("p_allowearly", p.allowEarlyReleases ? "true" : "false");
+      setVal("p_allowdual", p.allowDualMulti ? "true" : "false");
+      window.scrollTo(0, 0);
+    }
+  }
+});
+function testProviders(name) {
+  var box = document.getElementById("providerResult");
+  box.innerHTML = '<div class="muted">Testing provider(s)...</div>';
+  api("/api/providers/test", name ? { name: name } : {}).then(function (j) {
+    box.innerHTML = "<ul>" + (j.results || []).map(function (r) {
+      var extra = "";
+      if (r.searchModes) extra += " Modes: " + r.searchModes + ".";
+      if (r.categories) extra += " Categories: " + r.categories + ".";
+      return '<li><span class="' + (r.ok ? "ok" : "bad") + '">' + esc(r.name) +
+        " (" + esc(r.type) + "): " + (r.ok ? "OK" : "Problem") + "</span> - " +
+        esc(r.detail) + esc(extra) + "</li>";
+    }).join("") + "</ul>";
+    return load();
+  }).catch(function (e) { box.innerHTML = '<div class="bad">' + esc(e.message) + "</div>"; });
+}
+document.getElementById("testProviders").addEventListener("click", function () { testProviders(""); });
+
+// ---- Poster picker (TMDB search-and-add) ----
+var pickResults = [];
+var pickIndex = -1;
+var pickSeq = 0;
+var pickTimer = null;
+function setPickStatus(msg) { document.getElementById("w_pickstatus").textContent = msg || ""; }
+function hidePicker() {
+  var box = document.getElementById("w_picker");
+  box.hidden = true; box.innerHTML = ""; pickResults = []; pickIndex = -1;
+}
+function showPosterPreview(url) {
+  var box = document.getElementById("w_posterprev");
+  if (!url) { box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+  box.innerHTML = '<img loading="lazy" alt="" src="' + esc(url) + '"><span class="muted">Poster picked - it will show in the Wanted list.</span>';
+}
+function metadataPickFields(r) {
+  return {
+    title: r.title || "", year: r.year || 0,
+    type: r.type === "show" ? "show" : "movie",
+    scope: r.type === "show" ? "all" : "movie",
+    tmdbId: r.tmdbId || "", posterUrl: r.posterUrl || "", releaseDate: r.releaseDate || ""
+  };
+}
+function renderPicker() {
+  var box = document.getElementById("w_picker");
+  if (!pickResults.length) { hidePicker(); return; }
+  box.innerHTML = pickResults.map(function (r, i) {
+    var img = r.posterUrl
+      ? '<img loading="lazy" alt="" src="' + esc(r.posterUrl) + '">'
+      : '<div class="noposter">No poster</div>';
+    var meta = [r.year || "year ?", r.type === "show" ? "Show" : "Movie",
+      r.voteAverage ? ("TMDB " + Number(r.voteAverage).toFixed(1)) : ""].filter(Boolean).join(" - ");
+    return '<div class="pick' + (i === pickIndex ? " active" : "") + '" data-pick="' + i + '">' + img +
+      '<div><div class="ptitle">' + esc(r.title) + '</div><div class="pmeta">' + esc(meta) +
+      '</div><div class="pover">' + esc(r.overview || "") + "</div></div></div>";
+  }).join("");
+  box.hidden = false;
+}
+function applyPick(r) {
+  var f = metadataPickFields(r);
+  setVal("w_title", f.title); setVal("w_year", f.year);
+  setVal("w_type", f.type); setVal("w_scope", f.scope);
+  setVal("w_tmdb", f.tmdbId); setVal("w_poster", f.posterUrl);
+  setVal("w_releaseDate", f.releaseDate || "");
+  setVal("w_imdb", ""); setVal("w_tvdb", "");
+  showPosterPreview(f.posterUrl);
+  hidePicker();
+  setPickStatus("Picked " + f.title + (f.year ? " (" + f.year + ")" : "") + " - fetching IMDb/TVDB IDs...");
+  api("/api/metadata/details", { tmdbId: f.tmdbId, type: f.type }).then(function (j) {
+    if (j.imdbId) setVal("w_imdb", j.imdbId);
+    if (j.tvdbId) setVal("w_tvdb", j.tvdbId);
+    if (j.releaseDate) setVal("w_releaseDate", j.releaseDate);
+    setPickStatus(j.found
+      ? "IDs filled" + (j.imdbId ? " - IMDb " + j.imdbId : "") + (j.tvdbId ? " - TVDB " + j.tvdbId : "") + ". Check profile/scope, then Save Wanted."
+      : "Picked, but ID lookup failed (" + (j.error || "unknown") + ") - title/year/TMDB/poster are filled; IDs can be typed manually.");
+  }).catch(function (e) {
+    setPickStatus("Picked, but ID lookup failed (" + e.message + ") - IDs can be typed manually.");
+  });
+}
+function runPickSearch() {
+  var q = val("w_title").trim();
+  var seq = ++pickSeq;
+  if (q.length < 2) { hidePicker(); setPickStatus(""); return; }
+  if (state && state.config && !state.config.hasTmdbKey) {
+    hidePicker();
+    setPickStatus("Poster search is off - add TmdbApiKey to novagrab-config.ps1 and restart Novarr. Manual entry still works.");
+    return;
+  }
+  setPickStatus("Searching TMDB...");
+  api("/api/metadata/search", { query: q, type: "" }).then(function (j) {
+    if (seq !== pickSeq) return;
+    if (j.error) { hidePicker(); setPickStatus(j.error); return; }
+    pickResults = j.results || [];
+    pickIndex = pickResults.length ? 0 : -1;
+    renderPicker();
+    setPickStatus(pickResults.length
+      ? pickResults.length + " match(es) - click one, or keep typing to narrow it down."
+      : "No TMDB matches - check spelling, or just save it manually.");
+  }).catch(function (e) {
+    if (seq !== pickSeq) return;
+    hidePicker();
+    setPickStatus("Poster search failed (" + e.message + ") - manual entry still works.");
+  });
+}
+var titleInput = document.getElementById("w_title");
+titleInput.addEventListener("input", function () {
+  if (pickTimer) clearTimeout(pickTimer);
+  pickTimer = setTimeout(runPickSearch, 350);
+});
+titleInput.addEventListener("keydown", function (ev) {
+  var box = document.getElementById("w_picker");
+  if (box.hidden || !pickResults.length) return;
+  if (ev.key === "ArrowDown") {
+    ev.preventDefault(); pickIndex = Math.min(pickResults.length - 1, pickIndex + 1); renderPicker();
+  } else if (ev.key === "ArrowUp") {
+    ev.preventDefault(); pickIndex = Math.max(0, pickIndex - 1); renderPicker();
+  } else if (ev.key === "Enter" && pickIndex >= 0) {
+    ev.preventDefault(); applyPick(pickResults[pickIndex]);
+  } else if (ev.key === "Escape") {
+    hidePicker();
+  }
+});
+document.getElementById("w_picker").addEventListener("click", function (ev) {
+  var node = ev.target;
+  while (node && !(node.getAttribute && node.getAttribute("data-pick") !== null)) node = node.parentNode;
+  if (!node) return;
+  var r = pickResults[Number(node.getAttribute("data-pick"))];
+  if (r) applyPick(r);
+});
+document.addEventListener("click", function (ev) {
+  if (ev.target !== titleInput && !document.getElementById("w_picker").contains(ev.target)) hidePicker();
+});
+var authInfo = null;
+function keyStatusText(keys) {
+  if (!keys) return "";
+  function one(label, k) { return label + ": " + (k && k.set ? ("set " + k.masked) : "not set"); }
+  return one("Real-Debrid", keys.realDebrid) + " | " + one("TorBox", keys.torBox) +
+    " | " + one("AllDebrid", keys.allDebrid) + " | " + one("Premiumize", keys.premiumize) +
+    " | " + one("Offcloud", keys.offcloud) + " | " + one("Debrid-Link", keys.debridLink) +
+    " | " + one("put.io", keys.putIo) +
+    " | " + one("DMM sponsor", keys.dmm) + (keys.dmm && keys.dmm.enabled ? " (enabled)" : "") +
+    " | " + one("TMDB", keys.tmdb);
+}
+function renderAuthInfo() {
+  if (!authInfo) return;
+  document.getElementById("keyStatus").textContent = keyStatusText(authInfo.keys);
+  document.getElementById("authStatus").textContent = authInfo.authEnabled
+    ? "Login is ON. You will be asked for the password in a new browser session."
+    : "Login is OFF (anyone who can open this page on this PC can use Novarr). Set a password to turn it on.";
+}
+function showGate(mode) {
+  document.body.classList.add("gated");
+  document.getElementById("authGate").hidden = false;
+  document.getElementById("setupWizard").hidden = mode !== "setup";
+  document.getElementById("loginBox").hidden = mode !== "login";
+}
+function hideGate() {
+  document.body.classList.remove("gated");
+  document.getElementById("authGate").hidden = true;
+}
+function loadApp() {
+  return api("/api/state").then(function (j) { state = j; render(); renderAuthInfo(); loadProgress(); })
+    .catch(function (e) {
+      if (/login/i.test(e.message)) { showGate("login"); return; }
+      document.getElementById("status").textContent = "Could not load state: " + e.message;
+    });
+}
+function load() {
+  return api("/api/auth/status").then(function (j) {
+    authInfo = j;
+    if (j.setupNeeded) { showGate("setup"); return; }
+    if (j.authEnabled && !j.authenticated) { showGate("login"); return; }
+    hideGate();
+    return loadApp();
+  }).catch(function (e) {
+    document.getElementById("status").textContent = "Could not load state: " + e.message;
+  });
+}
+document.querySelectorAll("[data-test-key]").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var inputId = btn.getAttribute("data-key-input");
+    var msg = document.getElementById(inputId + "_msg");
+    var key = val(inputId).trim();
+    if (!key) { msg.textContent = "Paste a key first, then Test."; msg.className = "testmsg bad"; return; }
+    msg.textContent = "Testing..."; msg.className = "testmsg muted";
+    btn.disabled = true;
+    api("/api/setup/test", { service: btn.getAttribute("data-test-key"), key: key }).then(function (j) {
+      var r = j.result || {};
+      msg.textContent = r.detail || (r.ok ? "Key works." : "Test failed.");
+      msg.className = "testmsg " + (r.ok ? "ok" : "bad");
+    }).catch(function (e) {
+      msg.textContent = e.message; msg.className = "testmsg bad";
+    }).then(function () { btn.disabled = false; });
+  });
+});
+document.getElementById("su_save").addEventListener("click", function () {
+  var msg = document.getElementById("su_msg");
+  var pw = val("su_pw"), pw2 = val("su_pw2");
+  if (pw.length < 8) { msg.textContent = "Choose a login password of at least 8 characters."; msg.className = "testmsg bad"; return; }
+  if (pw !== pw2) { msg.textContent = "Passwords do not match."; msg.className = "testmsg bad"; return; }
+  msg.textContent = "Saving..."; msg.className = "testmsg muted";
+  api("/api/setup/save", {
+    realDebridKey: val("su_rd").trim(), torBoxKey: val("su_tb").trim(),
+    allDebridKey: val("su_ad").trim(), premiumizeKey: val("su_pm").trim(),
+    offcloudKey: val("su_oc").trim(), debridLinkKey: val("su_dl").trim(),
+    putIoKey: val("su_putio").trim(),
+    dmmKey: val("su_dmm").trim(), tmdbKey: val("su_tmdb").trim(),
+    password: pw, passwordConfirm: pw2
+  }).then(function () {
+    ["su_rd","su_tb","su_ad","su_pm","su_oc","su_dl","su_putio","su_dmm","su_tmdb","su_pw","su_pw2"].forEach(function (id) { setVal(id, ""); });
+    return load();
+  }).catch(function (e) { msg.textContent = e.message; msg.className = "testmsg bad"; });
+});
+function doLogin() {
+  var msg = document.getElementById("li_msg");
+  api("/api/auth/login", { password: val("li_pw") }).then(function () {
+    setVal("li_pw", ""); msg.textContent = "";
+    return load();
+  }).catch(function (e) { msg.textContent = e.message; msg.className = "testmsg bad"; });
+}
+document.getElementById("li_go").addEventListener("click", doLogin);
+document.getElementById("li_pw").addEventListener("keydown", function (ev) {
+  if (ev.key === "Enter") doLogin();
+});
+document.getElementById("set_savekeys").addEventListener("click", function () {
+  var msg = document.getElementById("set_keys_msg");
+  api("/api/settings/keys", {
+    realDebridKey: val("set_rd").trim(), torBoxKey: val("set_tb").trim(),
+    allDebridKey: val("set_ad").trim(), premiumizeKey: val("set_pm").trim(),
+    offcloudKey: val("set_oc").trim(), debridLinkKey: val("set_dl").trim(),
+    putIoKey: val("set_putio").trim(),
+    dmmKey: val("set_dmm").trim(), tmdbKey: val("set_tmdb").trim()
+  }).then(function (j) {
+    ["set_rd","set_tb","set_ad","set_pm","set_oc","set_dl","set_putio","set_dmm","set_tmdb"].forEach(function (id) { setVal(id, ""); });
+    if (authInfo) authInfo.keys = j.keys;
+    renderAuthInfo();
+    msg.textContent = "Keys saved locally."; msg.className = "testmsg ok";
+    return loadApp();
+  }).catch(function (e) { msg.textContent = e.message; msg.className = "testmsg bad"; });
+});
+document.getElementById("set_savepw").addEventListener("click", function () {
+  var msg = document.getElementById("set_pw_msg");
+  api("/api/settings/password", {
+    action: "set", currentPassword: val("set_curpw"),
+    password: val("set_pw"), passwordConfirm: val("set_pw2")
+  }).then(function () {
+    ["set_curpw","set_pw","set_pw2"].forEach(function (id) { setVal(id, ""); });
+    msg.textContent = "Login is on."; msg.className = "testmsg ok";
+    return load();
+  }).catch(function (e) { msg.textContent = e.message; msg.className = "testmsg bad"; });
+});
+document.getElementById("set_disablepw").addEventListener("click", function () {
+  var msg = document.getElementById("set_pw_msg");
+  api("/api/settings/password", { action: "disable", currentPassword: val("set_curpw") })
+    .then(function () {
+      setVal("set_curpw", "");
+      msg.textContent = "Login disabled."; msg.className = "testmsg ok";
+      return load();
+    }).catch(function (e) { msg.textContent = e.message; msg.className = "testmsg bad"; });
+});
+document.getElementById("set_regrab").addEventListener("change", function () {
+  var msg = document.getElementById("set_regrab_msg");
+  api("/api/settings/regrab", { regrabIfMissing: val("set_regrab") === "true" })
+    .then(function () {
+      msg.textContent = "Saved."; msg.className = "testmsg ok";
+      return load();
+    }).catch(function (e) { msg.textContent = e.message; msg.className = "testmsg bad"; });
+});
+document.getElementById("logoutBtn").addEventListener("click", function () {
+  api("/api/auth/logout", {}).then(function () { return load(); })
+    .catch(function () { return load(); });
+});
+
+load();
+</script>
+</body>
+</html>
